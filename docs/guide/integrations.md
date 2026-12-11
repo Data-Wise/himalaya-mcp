@@ -17,8 +17,8 @@ Claude will:
 3. You paste into Obsidian
 
 For automation from a shell, note that himalaya v2 needs **two** calls — headers
-live on the envelope, the body on the message, and no single subcommand returns
-both (v1's `envelope get` was removed in v2):
+live on the envelope, the body on the message. On v3 a single
+`message read --json` returns both (the envelope row plus `text`/`html`):
 
 ```bash
 ID=42
@@ -26,8 +26,12 @@ ID=42
   himalaya envelope list --json --page-size 100 \
     | jq -r --arg id "$ID" '.envelopes[] | select(.id == $id)
         | "# \(.subject)\n\n**From:** \(.from[0].name // .from[0].email)\n**Date:** \(.date)\n"'
-  himalaya message read "$ID" --json | jq -r '.text_body'
+  himalaya message read "$ID" --json | jq -r '.text_body'   # v2
 } > ~/vault/email-$ID.md
+
+# v3: one call
+himalaya message read "$ID" --json \
+  | jq -r '"# \(.subject)\n\n**From:** \(.from[0].name // .from[0].email)\n**Date:** \(.date)\n\n\(.text)"' > ~/vault/email-$ID.md
 ```
 
 Asking Claude for `export_to_markdown` is still the easier path — it emits YAML
@@ -114,3 +118,27 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"health_che
 - [User Guide](guide.md) — complete walkthrough
 - [Cookbook](cookbook.md) — practical recipes
 - [Architecture](../reference/architecture.md) — system design
+
+## Codex, ChatGPT and other MCP clients
+
+himalaya-mcp speaks MCP over **stdio** by default, which Claude Code, Claude Desktop and Codex use.
+
+**Codex (stdio):**
+
+```bash
+codex mcp add himalaya -- node /opt/homebrew/opt/himalaya-mcp/libexec/dist/index.js
+```
+
+**Remote clients such as ChatGPT (streamable HTTP, opt-in):** these can only reach an HTTPS URL, so run the server in HTTP mode and put your own HTTPS tunnel in front of it.
+
+```bash
+HIMALAYA_MCP_TOKEN="$(openssl rand -hex 32)" node /opt/homebrew/opt/himalaya-mcp/libexec/dist/index.js --http --port=3000
+```
+
+| Setting | Default | Purpose |
+|---------|---------|---------|
+| `HIMALAYA_MCP_TOKEN` | required | Bearer token; the server refuses to start without it |
+| `HIMALAYA_MCP_HOST` | `127.0.0.1` | Bind address (loopback only by default) |
+| `HIMALAYA_MCP_PORT` / `--port=N` | `3000` | Listen port |
+
+The endpoint is `POST /mcp`, stateless, JSON responses. Every request needs `Authorization: Bearer <token>`. This exposes your mailbox to anyone holding the token, so keep the tunnel private and rotate the token if it leaks. Whether ChatGPT's connector UI can send a static bearer header depends on its current auth options; verify before relying on it.

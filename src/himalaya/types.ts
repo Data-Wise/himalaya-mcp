@@ -67,12 +67,14 @@ export interface V2Envelope {
   id: string;
   "message-id"?: string;
   flags: V2Flag[];
-  subject: string;
+  subject: string | null;
   from: V2Address[];
   to: V2Address[];
   date: string;
   size?: number;
-  "has-attachment": boolean | null;
+  "has-attachment"?: boolean | null;
+  /** v3 spelling (v3 made every JSON key camelCase). */
+  hasAttachment?: boolean | null;
 }
 
 export interface V2Mailbox {

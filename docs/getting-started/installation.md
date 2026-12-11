@@ -20,10 +20,18 @@ himalaya envelope list --json
 
 This should print JSON envelopes from your default account. If it fails, check the [himalaya docs](https://github.com/pimalaya/himalaya) for account setup.
 
-!!! note "himalaya v1.x"
-    himalaya-mcp supports both current himalaya (v2.x, `--json`) and himalaya v1.x
-    (`--output json`) — it detects the installed CLI's version automatically. If
-    `himalaya --version` reports a v1.x release, use `himalaya --output json envelope list` instead.
+!!! note "himalaya v1.x, v2.x and v3.x"
+    himalaya-mcp supports himalaya v3.x, v2.x (`--json`) and v1.x (`--output json`) — it
+    detects the installed CLI's version automatically. If `himalaya --version` reports a
+    v1.x release, use `himalaya --output json envelope list` instead.
+
+!!! warning "Upgrading to himalaya v3"
+    v3 refuses a config file that contains a key it no longer knows, and every command fails
+    until you remove it. The common culprits are `message.read`, `message.write` and
+    `message.delete.*` (also the `table`/colour keys, `envelope.list.datetime-relative`,
+    `-c` with `:`-separated paths and `HIMALAYA_CONFIG`). Run `himalaya-mcp doctor` after
+    upgrading: it prints the rejected key and its line. See himalaya's
+    [MIGRATION.md](https://github.com/pimalaya/himalaya/blob/master/MIGRATION.md).
 
 ## Which install do I need?
 
@@ -164,7 +172,7 @@ If you have himalaya-mcp installed (Homebrew or source), you can install the ext
 
 ```bash
 npm run build:mcpb                                     # Build .mcpb (dev only)
-himalaya-mcp install-ext himalaya-mcp-v2.2.2.mcpb      # Install from file
+himalaya-mcp install-ext himalaya-mcp-v2.3.0.mcpb      # Install from file
 himalaya-mcp install-ext                                # Auto-find in project root
 himalaya-mcp remove-ext                                 # Uninstall extension
 ```

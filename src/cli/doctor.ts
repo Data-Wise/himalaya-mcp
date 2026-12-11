@@ -100,7 +100,9 @@ export async function checkPrerequisites(): Promise<CheckResult[]> {
     // process — nothing to share a cache with).
     try {
       const version = await detectHimalayaVersion(himalayaPath);
-      const branch = version.major >= 2 ? "v2 syntax (mailbox/--json)" : "v1 syntax (folder/--output json)";
+      const branch = version.major >= 3
+        ? "v3 syntax (mailbox/--json, pimdir search DSL)"
+        : version.major >= 2 ? "v2 syntax (mailbox/--json)" : "v1 syntax (folder/--output json)";
       results.push({
         name: "himalaya CLI", category: "Prerequisites", status: "pass",
         message: `${version.raw} (${himalayaPath}) — using ${branch}`,
@@ -187,7 +189,7 @@ async function checkEmailConnectivity(): Promise<CheckResult[]> {
       results.push({ name: "Default account", category: "Email", status: "warn", message: "Could not parse account list" });
     }
   } else {
-    results.push({ name: "Default account", category: "Email", status: "fail", message: "Failed to list accounts. Check himalaya config." });
+    results.push({ name: "Default account", category: "Email", status: "fail", message: `Failed to list accounts: ${accounts.stderr || "check himalaya config"}` });
     return results;
   }
 

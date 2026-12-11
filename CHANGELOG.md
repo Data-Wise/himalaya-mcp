@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-11
+
+### Added
+
+- Opt-in streamable HTTP transport (`--http`, bearer token required, loopback by default) for remote MCP clients such as ChatGPT. Stdio stays the default.
+
+- himalaya v3.0.0 support alongside v1/v2 (v3 is a breaking CLI release; see himalaya's MIGRATION.md):
+  - Search: the documented v2 query syntax is translated to v3's pimdir query language (`subject:foo from:bar is:unread date:7d`, `order by` to `--sort`); queries already in v3 syntax pass through (`src/himalaya/query-v3.ts`).
+  - Output shapes: camelCase `hasAttachment`, `null` subjects, `message read --json` `text`/`html` bodies, and `--raw` bytes printed as base64 `{data,size,mime}`.
+  - Errors: v3 prints failures as JSON on stdout; its stable `code` (`message-not-found`, `mailbox-not-found`, `rate-limited`, `search-invalid`, `capability-missing`, ...) now maps to the MCP error envelope, plus new `config_invalid`, `rate_limited` and `invalid_request` codes.
+  - `doctor` labels v3 and reports the rejected config key from `sources` (v3 fails the whole config on an unknown key such as `message.read`, `message.write` or `message.delete`; remove them).
+
+### Docs
+
+- Installation, troubleshooting, diagnose-issues, architecture, integrations/cookbook, README, CLAUDE.md and AGENTS.md updated for himalaya v3 (supported versions, the config-key upgrade warning, new error codes, one-call `message read --json`, test counts).
+
+### Known limits (v3)
+
+- A partial result (`errors` non-empty, exit 3) is reported as a failure; the listed items are not salvaged.
+- `has:attachment` is refused by IMAP (`search-unsupported`); `flag answered|draft` is unavailable on Gmail/Graph.
+
 ## [2.2.2] - 2026-11-05
 
 ### Fixed

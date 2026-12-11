@@ -17,6 +17,9 @@ export type MCPErrorCode =
   | "himalaya_config_missing"
   | "himalaya_version_undetected"
   | "unsupported_backend"
+  | "config_invalid"
+  | "rate_limited"
+  | "invalid_request"
   | "parse_error"
   | "transient"
   | "unknown";
@@ -87,10 +90,52 @@ const PATTERNS: Pattern[] = [
   {
     re: /Cannot find config/i,
     code: "himalaya_config_missing",
-    hint: "Run: himalaya account configure",
+    hint: "Create ~/.config/himalaya/config.toml (himalaya v3 ships config.sample.toml; v2: himalaya account configure)",
+    recoverable: true,
+  },
+  {
+    // himalaya v3 fails the whole configuration on an unknown key.
+    re: /Parse TOML config/i,
+    code: "config_invalid",
+    hint: "himalaya v3 rejects unknown config keys (e.g. message.read/write/delete). Run: himalaya-mcp doctor, and see himalaya's MIGRATION.md",
     recoverable: true,
   },
 ];
+
+// himalaya v3 prints failures as {"code","error","sources"} on stdout under
+// --json. Its stable `code` beats scraping text.
+const V3_CODES: Record<string, { code: MCPErrorCode; hint: string; recoverable: boolean }> = {
+  "message-not-found": { code: "message_not_found", hint: "UID may be stale, or the message lives in another mailbox: v3 scopes reads to the mailbox passed", recoverable: true },
+  "mailbox-not-found": { code: "folder_not_found", hint: "Run list_folders", recoverable: true },
+  "account-missing": { code: "account_not_found", hint: "Run: himalaya account list", recoverable: true },
+  "rate-limited": { code: "rate_limited", hint: "Provider quota hit; wait before retrying", recoverable: true },
+  "usage-invalid": { code: "invalid_request", hint: "himalaya rejected the command line", recoverable: false },
+  "search-invalid": { code: "invalid_request", hint: "Query did not parse; v3 syntax is subject:foo from:bar is:unread date:7d", recoverable: false },
+  "search-unsupported": { code: "invalid_request", hint: "This backend cannot answer that search clause", recoverable: false },
+  "capability-missing": { code: "unsupported_backend", hint: "The backend does not support this operation", recoverable: false },
+};
+
+/**
+ * Classify a himalaya v3 JSON failure object. Returns null when `text` is not
+ * one (so callers fall back to {@link classifyStderr}).
+ */
+export function classifyV3Json(text: string, account?: string): MCPError | null {
+  let obj: { code?: unknown; error?: unknown; sources?: unknown };
+  try {
+    obj = JSON.parse(text.trim());
+  } catch {
+    return null;
+  }
+  if (!obj || typeof obj !== "object" || typeof obj.error !== "string") return null;
+  const sources = Array.isArray(obj.sources) ? obj.sources.filter((x): x is string => typeof x === "string") : [];
+  const detail = [obj.error, ...sources].join(": ");
+  const known = typeof obj.code === "string" ? V3_CODES[obj.code] : undefined;
+  if (known) {
+    return { ...known, message: detail, account, rawStderr: text };
+  }
+  // No actionable code: reuse the text patterns (auth, cert, config, ...).
+  return { ...classifyStderr(detail, account), rawStderr: text };
+}
 
 /**
  * Classify a raw stderr string into a structured MCPError envelope.

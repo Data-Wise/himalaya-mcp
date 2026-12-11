@@ -7,8 +7,8 @@
 - **Architecture:** TypeScript MCP server + Claude Code plugin
 - **Backend:** himalaya CLI (subprocess with JSON output)
 - **Platforms:** Claude Code (plugin), Claude Desktop/Cowork (MCP server)
-- **Version:** 2.2.2
-- **Current Phase:** All phases complete (29 tools, 7 prompts, 3 resources, 16 skills, 804 tests)
+- **Version:** 2.3.0
+- **Current Phase:** All phases complete (29 tools, 7 prompts, 3 resources, 16 skills, 849 tests)
 
 ### What It Does
 
@@ -38,6 +38,7 @@ himalaya-mcp/
 │   │   ├── client.ts            # Subprocess wrapper (execFile, no shell injection) + retry policy
 │   │   ├── parser.ts            # JSON response parser + formatEnvelope helper
 │   │   ├── thread-parser.ts     # Thread/conversation grouping by subject line
+│   │   ├── query-v3.ts          # v2 search DSL -> himalaya v3 query translator
 │   │   ├── errors.ts            # MCPError envelope, HimalayaError, stderr classifier
 │   │   ├── accounts.ts          # Multi-account discovery (himalaya account list --json)
 │   │   ├── trash.ts             # Provider-agnostic trash folder (Gmail/Exchange/fallback)
@@ -124,6 +125,7 @@ himalaya-mcp/
 │   ├── dogfood-reliability.test.ts    # 20 reliability scenarios
 │   ├── setup.test.ts                  # 52 setup CLI + multi-account doctor E2E tests
 │   ├── e2e.test.ts                    # 39 E2E tests (headless MCP server pipeline + .mcpb build)
+│   ├── v3-compat.test.ts               # 31 himalaya v3 tests (query translator, shapes, error codes)
 │   └── v150-features.test.ts          # 37 v1.5.0 integration tests (hook, threads, prompts, skills)
 ├── docs/specs/                  # SPEC/GRILL/BUG planning artifacts (working docs, not in nav)
 ├── tasks/                        # plan.md + todo.md — spec-driven-development Phase 2/3 output
@@ -252,7 +254,7 @@ npm run build
 ### Testing
 
 ```bash
-npm test                         # Run vitest (804 tests across 48 test files)
+npm test                         # Run vitest (849 tests across 52 test files)
 npm run build:bundle             # Build root + plugin bundles (~908KB each)
 node dist/index.js               # Run MCP server directly
 ```
@@ -340,7 +342,9 @@ unreleased changes, not as the default dev setup.
    shared API in favor of IMAP-only `imap create`/`imap delete`). `HimalayaClient` detects the
    installed major version (`src/himalaya/cli-version.ts`, cached per-instance) and branches
    arg-building accordingly, rather than requiring a specific CLI generation. See
-   `docs/specs/SPEC-himalaya-v2-cli-compat-2026-08-03.md` for the full design.
+   `docs/specs/SPEC-himalaya-v2-cli-compat-2026-08-03.md` for the full design. v3 (2026-11-26) is
+   supported the same way: its search DSL is translated by `src/himalaya/query-v3.ts`, its JSON
+   failures (`{code,error,sources}` on stdout) by `classifyV3Json`, and it rejects unknown config keys.
 7. **v2 send preview shows the parsed message** — `send_email` renders the preview from the same
    normalized fields it sends (`DECISION-send-preview-from-parsed-message-2026-11-04.md`).
 8. **v2 body read paths** — `message read --json` for HTML, `--raw` for text/raw, and `exec` opts
