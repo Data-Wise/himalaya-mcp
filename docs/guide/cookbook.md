@@ -434,7 +434,7 @@ You: paste into Obsidian
 ```
 
 For automation from a shell, himalaya v2 needs two calls — the headers come from
-the envelope, the body from the message (v1's `envelope get` was removed in v2):
+the envelope, the body from the message. On v3 one `message read --json` returns both:
 
 ```bash
 # Save directly to vault
@@ -443,8 +443,12 @@ ID=42
   himalaya envelope list --json --page-size 100 \
     | jq -r --arg id "$ID" '.envelopes[] | select(.id == $id)
         | "# \(.subject)\n\n**From:** \(.from[0].name // .from[0].email)\n**Date:** \(.date)\n"'
-  himalaya message read "$ID" --json | jq -r '.text_body'
+  himalaya message read "$ID" --json | jq -r '.text_body'   # v2
 } > ~/vault/email-$ID.md
+
+# v3: one call
+himalaya message read "$ID" --json \
+  | jq -r '"# \(.subject)\n\n**From:** \(.from[0].name // .from[0].email)\n**Date:** \(.date)\n\n\(.text)"' > ~/vault/email-$ID.md
 ```
 
 ### Create Apple Reminder from action item

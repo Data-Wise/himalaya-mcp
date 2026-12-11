@@ -72,7 +72,7 @@ himalaya-mcp doctor    # Verify installation
 ## Testing
 
 ```bash
-npm test              # 813 tests across 50 files (vitest)
+npm test              # 844 tests across 51 files (vitest)
 ```
 
 | Category | Tests | Coverage |
