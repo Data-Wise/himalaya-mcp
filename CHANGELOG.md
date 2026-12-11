@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-11
+
 ### Added
 
 - Opt-in streamable HTTP transport (`--http`, bearer token required, loopback by default) for remote MCP clients such as ChatGPT. Stdio stays the default.
