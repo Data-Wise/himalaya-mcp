@@ -75,11 +75,12 @@ function normalizeEnvelope(e: V2Envelope): Envelope {
   return {
     id: e.id,
     flags: e.flags.map((f) => f.raw.replace(/^\\/, "")),
-    subject: e.subject,
+    subject: e.subject ?? "",
     from: firstAddress(e.from),
     to: firstAddress(e.to),
     date: e.date,
-    has_attachment: Boolean(e["has-attachment"]),
+    // v2 spells it "has-attachment", v3 "hasAttachment".
+    has_attachment: Boolean(e.hasAttachment ?? e["has-attachment"]),
   };
 }
 
@@ -219,8 +220,9 @@ export function parseMessageBody(raw: string): CommandOutput<MessageBody> {
 }
 
 /**
- * Extract the text and HTML bodies from himalaya v2's `message read --json`
- * output: `{ text_body: [i...], html_body: [i...], parts: [{ body: ... }] }`
+ * Extract the text and HTML bodies from himalaya's `message read --json`
+ * output. v3 returns the envelope row plus a view (`headers`, `text`, `html`,
+ * `parts`) with `null` for an absent body; v2 returns mail-parser's tree: `{ text_body: [i...], html_body: [i...], parts: [{ body: ... }] }`
  * where the index arrays point into `parts` and a part body is a tagged
  * variant (`{ Text: "..." }`, `{ Html: "..." }`, `{ Multipart: [...] }`,
  * `{ Binary: [...] }`).
@@ -231,6 +233,13 @@ export function parseMessageBody(raw: string): CommandOutput<MessageBody> {
  */
 export function extractV2Bodies(value: unknown): { text: string; html: string } | null {
   if (typeof value !== "object" || value === null) return null;
+  const v3 = value as { headers?: unknown; text?: unknown; html?: unknown };
+  if (typeof v3.headers === "object" && v3.headers !== null && ("text" in v3 || "html" in v3)) {
+    return {
+      text: typeof v3.text === "string" ? v3.text : "",
+      html: typeof v3.html === "string" ? v3.html : "",
+    };
+  }
   const msg = value as { text_body?: unknown; html_body?: unknown; parts?: unknown };
   if (!Array.isArray(msg.parts)) return null;
   const parts = msg.parts as Array<{ body?: Record<string, unknown> } | null>;

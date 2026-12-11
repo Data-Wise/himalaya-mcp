@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { HimalayaClientOptions } from "./types.js";
-import { classifyStderr, HimalayaError, unsupportedBackendError } from "./errors.js";
+import { classifyStderr, classifyV3Json, HimalayaError, unsupportedBackendError } from "./errors.js";
+import { toV3Query } from "./query-v3.js";
 import { resolveFromAddress } from "./config-toml.js";
 import { NodeHtmlMarkdown } from "node-html-markdown";
 import { parseMessage } from "./message.js";
@@ -251,7 +252,16 @@ export class HimalayaClient {
     // verbatim: stripping the quotes turned `subject "meeting notes"` into
     // `subject meeting notes`, which v2 rejects. v1 still gets quote-aware
     // tokens. Either way, refuse anything that would be parsed as a flag.
-    const tokens = version.major >= 2 ? [query.trim()] : tokenizeQuery(query);
+    // v3 replaced the DSL (`subject:foo from:bar`, `--sort`): translate the
+    // documented v2 syntax, passing already-v3 queries through.
+    let tokens: string[];
+    if (version.major >= 3) {
+      const { query: q3, sort } = toV3Query(query);
+      tokens = [q3];
+      if (sort) args.push("--sort", sort);
+    } else {
+      tokens = version.major >= 2 ? [query.trim()] : tokenizeQuery(query);
+    }
     for (const token of tokens) {
       assertSafeArg(token, "query");
     }
@@ -266,7 +276,17 @@ export class HimalayaClient {
   /** Read a message body (plain text). */
   async readMessage(id: string, folder?: string, account?: string): Promise<string> {
     assertSafeArg(id, "id");
-    if ((await this.resolveVersion()).major >= 2) {
+    const readVersion = await this.resolveVersion();
+    if (readVersion.major >= 3) {
+      // v3's `message read --json` carries decoded `text`/`html` itself.
+      const args = ["message", "read", id];
+      const f3 = await this.applyFolderArg(args, folder);
+      const raw = await this.exec(args, { folder: f3, account });
+      const bodies = extractV2Bodies(JSON.parse(raw));
+      const text = bodies?.text || (bodies?.html ? NodeHtmlMarkdown.translate(bodies.html) : "");
+      return JSON.stringify(text);
+    }
+    if (readVersion.major >= 2) {
       // v2's `message read --json` is mail-parser's MIME tree, not a body:
       // decode the raw message and return the text part, JSON-encoded like
       // v1's output so parseMessageBody reads both.
@@ -341,6 +361,9 @@ export class HimalayaClient {
         // JSON string too, as the help text describes.
         const parsed: unknown = JSON.parse(out);
         if (typeof parsed === "string") return parsed;
+        // v3: bytes print as {data: <base64>, size, mime}.
+        const data = (parsed as { data?: unknown } | null)?.data;
+        if (typeof data === "string") return Buffer.from(data, "base64").toString("utf-8");
         const message = (parsed as { message?: unknown } | null)?.message;
         if (typeof message === "string") return message;
       } catch {
@@ -678,6 +701,13 @@ export class HimalayaClient {
           account: accountName,
           recoverable: true,
         });
+      }
+
+      // himalaya v3 reports failures as JSON on stdout (exit 1/3).
+      const stdout = (err as { stdout?: unknown }).stdout;
+      if (typeof stdout === "string" && stdout.trim().startsWith("{")) {
+        const v3 = classifyV3Json(stdout, accountName);
+        if (v3) return new HimalayaError(v3);
       }
 
       // Otherwise classify stderr (or err.message if stderr is empty)
