@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- Opt-in streamable HTTP transport (`--http`, bearer token required, loopback by default) for remote MCP clients such as ChatGPT. Stdio stays the default.
+
 - himalaya v3.0.0 support alongside v1/v2 (v3 is a breaking CLI release; see himalaya's MIGRATION.md):
   - Search: the documented v2 query syntax is translated to v3's pimdir query language (`subject:foo from:bar is:unread date:7d`, `order by` to `--sort`); queries already in v3 syntax pass through (`src/himalaya/query-v3.ts`).
   - Output shapes: camelCase `hasAttachment`, `null` subjects, `message read --json` `text`/`html` bodies, and `--raw` bytes printed as base64 `{data,size,mime}`.

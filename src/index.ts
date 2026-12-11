@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { HimalayaClient } from "./himalaya/client.js";
 import { loadConfig } from "./config.js";
+import { startHttpServer } from "./http.js";
 import { registerClipboardTools } from "./adapters/clipboard.js";
 import { registerInboxTools } from "./tools/inbox.js";
 import { registerReadTools } from "./tools/read.js";
@@ -40,49 +41,63 @@ export const VERSION = "2.2.2";
 export const NAME = "himalaya-mcp";
 export const TOOL_COUNT = 29;
 
-const server = new McpServer({
-  name: NAME,
-  version: VERSION,
-});
-
 const client = new HimalayaClient(loadConfig());
 
-// Register tools
-registerInboxTools(server, client);
-registerReadTools(server, client);
-registerManageTools(server, client);
-registerActionTools(server, client);
-registerComposeTools(server, client);
-registerComposeNewTools(server, client);
-registerFolderTools(server, client);
-registerAttachmentTools(server, client);
-registerCalendarTools(server, client);
-registerThreadTools(server, client);
-registerHealthTools(server, client);
-registerClipboardTools(server);
-registerUnreadTools(server, client);
-registerReadRawTools(server, client);
-registerRenderTools(server, client);
-registerStarredTools(server, client);
-registerReminderTools(server);
-registerSnoozeTools(server);
+function createServer(): McpServer {
+  const server = new McpServer({
+    name: NAME,
+    version: VERSION,
+  });
 
-// Register resources
-registerResources(server, client);
+  // Register tools
+  registerInboxTools(server, client);
+  registerReadTools(server, client);
+  registerManageTools(server, client);
+  registerActionTools(server, client);
+  registerComposeTools(server, client);
+  registerComposeNewTools(server, client);
+  registerFolderTools(server, client);
+  registerAttachmentTools(server, client);
+  registerCalendarTools(server, client);
+  registerThreadTools(server, client);
+  registerHealthTools(server, client);
+  registerClipboardTools(server);
+  registerUnreadTools(server, client);
+  registerReadRawTools(server, client);
+  registerRenderTools(server, client);
+  registerStarredTools(server, client);
+  registerReminderTools(server);
+  registerSnoozeTools(server);
 
-// Register prompts
-registerTriagePrompt(server);
-registerSummarizePrompt(server);
-registerDigestPrompt(server);
-registerReplyPrompt(server);
-registerMorningPrompt(server);
-registerInboxCheckPrompt(server);
-registerWeeklyDigestPrompt(server);
+  // Register resources
+  registerResources(server, client);
+
+  // Register prompts
+  registerTriagePrompt(server);
+  registerSummarizePrompt(server);
+  registerDigestPrompt(server);
+  registerReplyPrompt(server);
+  registerMorningPrompt(server);
+  registerInboxCheckPrompt(server);
+  registerWeeklyDigestPrompt(server);
+
+  return server;
+}
 
 // Start server
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.includes("--http") || process.env.HIMALAYA_MCP_HTTP === "1") {
+    const portArg = args.find((a) => a.startsWith("--port="));
+    const port = parseInt(portArg?.slice(7) ?? process.env.HIMALAYA_MCP_PORT ?? "3000", 10);
+    const host = process.env.HIMALAYA_MCP_HOST ?? "127.0.0.1";
+    const token = process.env.HIMALAYA_MCP_TOKEN ?? "";
+    await startHttpServer(createServer, { token, host, port });
+    console.error(`himalaya-mcp listening on http://${host}:${port}/mcp`);
+    return;
+  }
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  await createServer().connect(transport);
 }
 
 main().catch((err) => {
