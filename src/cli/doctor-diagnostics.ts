@@ -290,8 +290,13 @@ export function describeExecFailure(err: unknown, timeoutMs: number): string {
     const text = stream ? stream.toString().trim() : "";
     if (!text) continue;
     try {
-      const j = JSON.parse(text) as { error?: unknown };
-      if (typeof j.error === "string") return j.error.split("\n")[0].slice(0, 200);
+      const j = JSON.parse(text) as { error?: unknown; sources?: unknown };
+      if (typeof j.error === "string") {
+        // himalaya v3 puts the actionable part (e.g. the rejected config key
+        // and its line) in `sources`.
+        const src = Array.isArray(j.sources) && typeof j.sources[0] === "string" ? `: ${j.sources[0]}` : "";
+        return `${j.error.split("\n")[0]}${src}`.slice(0, 300);
+      }
     } catch { /* plain text */ }
     return text.split("\n")[0].replace(/^Error:\s*/, "").slice(0, 200);
   }
