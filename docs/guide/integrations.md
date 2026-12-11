@@ -128,7 +128,7 @@ codex mcp add himalaya -- node /opt/homebrew/opt/himalaya-mcp/libexec/dist/index
 **Remote clients such as ChatGPT (streamable HTTP, opt-in):** these can only reach an HTTPS URL, so run the server in HTTP mode and put your own HTTPS tunnel in front of it.
 
 ```bash
-HIMALAYA_MCP_TOKEN="$(openssl rand -hex 32)" himalaya-mcp-server --http --port=3000
+HIMALAYA_MCP_TOKEN="$(openssl rand -hex 32)" node /opt/homebrew/opt/himalaya-mcp/libexec/dist/index.js --http --port=3000
 ```
 
 | Setting | Default | Purpose |
