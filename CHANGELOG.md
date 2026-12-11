@@ -16,6 +16,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   - Errors: v3 prints failures as JSON on stdout; its stable `code` (`message-not-found`, `mailbox-not-found`, `rate-limited`, `search-invalid`, `capability-missing`, ...) now maps to the MCP error envelope, plus new `config_invalid`, `rate_limited` and `invalid_request` codes.
   - `doctor` labels v3 and reports the rejected config key from `sources` (v3 fails the whole config on an unknown key such as `message.read`, `message.write` or `message.delete`; remove them).
 
+### Docs
+
+- Installation, troubleshooting, diagnose-issues, architecture, integrations/cookbook, README, CLAUDE.md and AGENTS.md updated for himalaya v3 (supported versions, the config-key upgrade warning, new error codes, one-call `message read --json`, test counts).
+
 ### Known limits (v3)
 
 - A partial result (`errors` non-empty, exit 3) is reported as a failure; the listed items are not salvaged.

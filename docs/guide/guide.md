@@ -51,6 +51,7 @@ Verify himalaya works:
 ```bash
 himalaya envelope list --json            # Should print {"envelopes":[...]}
 # himalaya v1.x instead wants: himalaya --output json envelope list
+# (v2 and v3 both use --json; v3 needs a config without v2-only keys, see Troubleshooting)
 ```
 
 ## Installation
@@ -429,4 +430,5 @@ Test breakdown:
 | `dogfood-reliability.test.ts` | 22 | Reliability scenarios |
 | `setup.test.ts` | 51 | Setup CLI + multi-account doctor E2E |
 | `e2e.test.ts` | 45 | Full MCP server pipeline + .mcpb build |
+| `v3-compat.test.ts` | 31 | himalaya v3 compatibility (query translator, shapes, errors) |
 | `v150-features.test.ts` | 37 | v1.5.0 integration tests |

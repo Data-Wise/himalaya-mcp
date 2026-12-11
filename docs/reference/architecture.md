@@ -21,7 +21,7 @@
 │                                                │                │
 │                                     ┌──────────▼───────────┐    │
 │                                     │ himalaya CLI         │    │
-│                                     │ --json (v2) /        │    │
+│                                     │ --json (v2, v3) /    │    │
 │                                     │ --output json (v1)   │    │
 │                                     └──────────┬───────────┘    │
 │                                                │                │
@@ -114,9 +114,10 @@ src/
 │
 ├── himalaya/
 │   ├── client.ts         HimalayaClient — subprocess wrapper
-│   │                     execFile("himalaya", [...args, "--json" (v2) / "--output", "json" (v1)])
+│   │                     execFile("himalaya", [...args, "--json" (v2, v3) / "--output", "json" (v1)])
+│   │                     query-v3.ts translates the v2 search DSL to v3's `key:value` queries
 │   ├── parser.ts         parseEnvelopes, parseMessageBody, parseFolders
-│   │                     unwraps v2 {envelopes}/{mailboxes} wrappers; fails loud on unknown shapes
+│   │                     unwraps v2/v3 {envelopes}/{mailboxes} wrappers (v3: camelCase keys, text/html bodies); fails loud on unknown shapes
 │   │                     formatEnvelope — human-readable one-liner
 │   ├── thread-parser.ts  Thread/conversation grouping by subject line
 │   ├── errors.ts         MCPError envelope, HimalayaError class,
@@ -177,11 +178,11 @@ src/
 ```
 list_emails
   → client.listEnvelopes(folder, pageSize, page, account)
-    → execFile("himalaya", ["envelope", "list", "--page-size", N, "--json" (v2) / "--output", "json" (v1)])
+    → execFile("himalaya", ["envelope", "list", "--page-size", N, "--json" (v2, v3) / "--output", "json" (v1)])
       → parseEnvelopes(stdout) → Envelope[]
         → formatEnvelope(each) → "ID | From | Subject | Date | Flags"
 ```
-Searching uses the dedicated `envelope search` subcommand on v2 (the DSL is a trailing positional; flags precede it).
+Searching uses the dedicated `envelope search` subcommand on v2 and v3 (the query is a trailing positional; flags precede it). On v3 the documented v2 DSL is translated by `query-v3.ts` (`subject foo and from bar` → `subject:foo from:bar`; `order by date desc` → `--sort newest-first`); queries already in v3 syntax pass through.
 
 ### Send Path (Two-Phase Safety Gate)
 
@@ -280,7 +281,15 @@ rawStderr    original stderr preserved for debugging
 | `folder_not_found` | `No such folder`, `Mailbox doesn't exist` | `himalaya mailbox list` (v1.x: `himalaya folder list`) |
 | `message_not_found` | `Message not found` | UID may be stale |
 | `himalaya_not_installed` | `command not found: himalaya`, `spawn himalaya ENOENT` | `brew install himalaya` |
-| `himalaya_config_missing` | `Cannot find config` | `himalaya account configure` |
+| `himalaya_config_missing` | `Cannot find config` | Create `config.toml` (v3 ships `config.sample.toml`) |
+| `config_invalid` | `Parse TOML config` | v3 rejects unknown config keys; remove the named key |
+
+himalaya v3 prints failures as JSON (`{"code","error","sources"}`) on stdout, so
+`classifyV3Json` runs first and maps its stable `code` (`message-not-found` →
+`message_not_found`, `mailbox-not-found` → `folder_not_found`, `account-missing` →
+`account_not_found`, `rate-limited` → `rate_limited`, `usage-invalid`/`search-invalid`/
+`search-unsupported` → `invalid_request`, `capability-missing` → `unsupported_backend`). Failures
+with no actionable code fall back to the pattern table above.
 
 Process-level failures (ENOENT, killed-by-timeout) are detected before stderr classification:
 
