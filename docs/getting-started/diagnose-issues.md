@@ -101,10 +101,14 @@ Both `health_check` and `doctor` surface the same stable codes:
 | `imap_auth_failed` | App password expired or wrong | Re-run `himalaya account configure <name>` |
 | `imap_cert_error` | TLS cert not trusted | Trust the cert or use `imap-encryption-tls.insecure` |
 | `transient` | Network blip (retried once) | Check VPN / network |
+| `message_not_found` | UID stale, or the message is in another mailbox (v3 scopes reads to the mailbox passed) | Re-list the mailbox, pass `folder` |
 | `folder_not_found` | UID or folder stale | Run `himalaya mailbox list --json` (v1.x: `himalaya folder list --output json`) |
+| `config_invalid` | himalaya v3 rejected a config key (`Parse TOML config`) | Delete the key named in the message (e.g. `message.read`); see [Troubleshooting](../guide/troubleshooting.md#himalaya-v3-parse-toml-config-error) |
+| `rate_limited` | Provider quota hit (himalaya v3 `rate-limited`, e.g. a Gmail daily quota) | Wait for the quota to reset |
+| `invalid_request` | himalaya v3 refused the command or search (`usage-invalid`, `search-invalid`, `search-unsupported`) | Rephrase the query; some backends cannot answer every clause (IMAP has no `has:attachment`) |
 | `himalaya_not_installed` | Binary missing on PATH | `brew install himalaya` |
 | `himalaya_version_undetected` | `himalaya --version` timed out (15s probe) or returned unparseable output | Run `himalaya --version` directly; reinstall if it hangs or errors. A timeout on a slow, loaded machine or in Docker can be a false failure — retry first |
-| `unsupported_backend` | Folder create/delete attempted on a non-IMAP account (himalaya v2 only) | Only IMAP-backed accounts support folder create/delete on the current CLI |
+| `unsupported_backend` | Folder create/delete attempted on a non-IMAP account (himalaya v2+) | Only IMAP-backed accounts support folder create/delete on the current CLI |
 
 The full table lives in [Troubleshooting](../guide/troubleshooting.md).
 

@@ -31,6 +31,17 @@ If installed but not found, set the full path in your MCP config:
 }
 ```
 
+### himalaya v3 "Parse TOML config" error
+
+After upgrading to himalaya v3 every command fails with `Parse TOML config ... unknown field`.
+v3 rejects any config key it no longer knows (it names the key and line).
+
+**Fix:** delete the named key. Typical v2 leftovers: `message.read.*`, `message.write.*`,
+`message.delete.*`, `table`/`*-color` blocks, `envelope.list.datetime-relative`, and a v1
+`folder` table (move `folder.alias` to `mailbox.alias`). `himalaya-mcp doctor` shows the key
+and line. Check afterwards with `himalaya account list --json`. Full list:
+[himalaya MIGRATION.md](https://github.com/pimalaya/himalaya/blob/master/MIGRATION.md).
+
 ### "No account found"
 
 himalaya needs at least one configured email account.
@@ -303,6 +314,11 @@ himalaya's search syntax is specific. Common mistakes:
 | `"subject invoice"` | `subject invoice` | No quotes needed |
 | `from=alice` | `from alice` | Use space, not equals |
 
+On himalaya v3 the same syntax works: himalaya-mcp translates it to v3's query language
+(`subject:budget from:alice is:unread date:7d`). Native v3 queries are passed through, so
+`from:alice` is also fine there. IMAP cannot answer `has:attachment`
+(`search-unsupported`).
+
 **Correct syntax:**
 
 ```
@@ -399,6 +415,7 @@ Settings: `~/Library/Application Support/Claude/Claude Extensions Settings/himal
 | `JSON parse error` | Unexpected CLI output | Rebuild (`npm run build`), update himalaya |
 | `spawn himalaya ENOENT` | Binary not found | Set `HIMALAYA_BINARY` env var to full path |
 | `No such folder` | Invalid folder name | Use `email://folders` to list valid names |
+| `config_invalid` / `Parse TOML config` | himalaya v3 rejected a config key | See [himalaya v3 "Parse TOML config" error](#himalaya-v3-parse-toml-config-error) |
 
 ---
 

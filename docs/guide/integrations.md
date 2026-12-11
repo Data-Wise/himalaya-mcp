@@ -17,8 +17,8 @@ Claude will:
 3. You paste into Obsidian
 
 For automation from a shell, note that himalaya v2 needs **two** calls — headers
-live on the envelope, the body on the message, and no single subcommand returns
-both (v1's `envelope get` was removed in v2):
+live on the envelope, the body on the message. On v3 a single
+`message read --json` returns both (the envelope row plus `text`/`html`):
 
 ```bash
 ID=42
@@ -26,8 +26,12 @@ ID=42
   himalaya envelope list --json --page-size 100 \
     | jq -r --arg id "$ID" '.envelopes[] | select(.id == $id)
         | "# \(.subject)\n\n**From:** \(.from[0].name // .from[0].email)\n**Date:** \(.date)\n"'
-  himalaya message read "$ID" --json | jq -r '.text_body'
+  himalaya message read "$ID" --json | jq -r '.text_body'   # v2
 } > ~/vault/email-$ID.md
+
+# v3: one call
+himalaya message read "$ID" --json \
+  | jq -r '"# \(.subject)\n\n**From:** \(.from[0].name // .from[0].email)\n**Date:** \(.date)\n\n\(.text)"' > ~/vault/email-$ID.md
 ```
 
 Asking Claude for `export_to_markdown` is still the easier path — it emits YAML
