@@ -32,29 +32,45 @@ describe("v1.5.0: SessionStart hook", () => {
     "himalaya-mcp-plugin/hooks/session-start.sh",
   );
 
+  it("plugin.json hook timeouts are in seconds (not milliseconds)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const manifest = JSON.parse(
+      readFileSync(
+        join(PROJECT_ROOT, "himalaya-mcp-plugin/.claude-plugin/plugin.json"),
+        "utf8",
+      ),
+    );
+    const timeouts = Object.values(manifest.hooks as Record<string, any[]>)
+      .flat()
+      .flatMap((g) => g.hooks.map((h: { timeout: number }) => h.timeout));
+    expect(timeouts.length).toBe(2);
+    for (const t of timeouts) expect(t).toBeLessThanOrEqual(60);
+  });
+
   it("hook script executes and outputs valid JSON", async () => {
     const { stdout } = await execFileAsync("/bin/bash", [hookPath]);
     const parsed = JSON.parse(stdout.trim());
     expect(parsed).toBeDefined();
   });
 
-  it("output contains additionalContext key", async () => {
+  it("output uses the hookSpecificOutput form", async () => {
     const { stdout } = await execFileAsync("/bin/bash", [hookPath]);
     const parsed = JSON.parse(stdout.trim());
-    expect(parsed).toHaveProperty("additionalContext");
-    expect(typeof parsed.additionalContext).toBe("string");
+    expect(Object.keys(parsed)).toEqual(["hookSpecificOutput"]);
+    expect(parsed.hookSpecificOutput.hookEventName).toBe("SessionStart");
+    expect(typeof parsed.hookSpecificOutput.additionalContext).toBe("string");
   });
 
   it("additionalContext mentions email tools", async () => {
     const { stdout } = await execFileAsync("/bin/bash", [hookPath]);
-    const { additionalContext } = JSON.parse(stdout.trim());
+    const { additionalContext } = JSON.parse(stdout.trim()).hookSpecificOutput;
     expect(additionalContext).toContain("himalaya");
     expect(additionalContext).toContain("MCP tools");
   });
 
   it("additionalContext lists all skill commands", async () => {
     const { stdout } = await execFileAsync("/bin/bash", [hookPath]);
-    const { additionalContext } = JSON.parse(stdout.trim());
+    const { additionalContext } = JSON.parse(stdout.trim()).hookSpecificOutput;
     const expectedSkills = [
       "/himalaya:inbox",
       "/himalaya:triage",
@@ -75,7 +91,7 @@ describe("v1.5.0: SessionStart hook", () => {
 
   it("additionalContext mentions natural trigger words", async () => {
     const { stdout } = await execFileAsync("/bin/bash", [hookPath]);
-    const { additionalContext } = JSON.parse(stdout.trim());
+    const { additionalContext } = JSON.parse(stdout.trim()).hookSpecificOutput;
     expect(additionalContext).toContain("email");
     expect(additionalContext).toContain("inbox");
     expect(additionalContext).toContain("triage");
@@ -130,8 +146,8 @@ describe("v1.5.0: plugin.json hook structure", () => {
     expect(pluginJson.description).toContain("2 hooks");
   });
 
-  it("version is 2.3.0", () => {
-    expect(pluginJson.version).toBe("2.3.0");
+  it("version is 2.3.1", () => {
+    expect(pluginJson.version).toBe("2.3.1");
   });
 });
 

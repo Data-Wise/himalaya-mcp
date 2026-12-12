@@ -1,6 +1,6 @@
 {
   "name": "himalaya",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Privacy-first email access for Claude via himalaya CLI \u2014 29 tools, 7 prompts, 3 resources, 16 skills, 2 hooks",
   "author": {
     "name": "Data-Wise"
@@ -12,7 +12,7 @@
           {
             "type": "command",
             "command": "/bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"",
-            "timeout": 5000
+            "timeout": 5
           }
         ]
       }
@@ -24,7 +24,7 @@
           {
             "type": "command",
             "command": "/bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-send.sh\"",
-            "timeout": 5000
+            "timeout": 5
           }
         ]
       }
