@@ -135,4 +135,4 @@ For the full failure-mode catalog and recovery steps, see [docs/troubleshooting.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
