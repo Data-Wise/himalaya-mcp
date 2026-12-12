@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-11
+
 ### Fixed
 
 - Plugin hook timeouts were `5000` but Claude Code reads them as seconds (about 83 minutes); now `5`.
@@ -13,7 +15,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- MIT `LICENSE` file, linked from the README (originally proposed in #181).
 - Tests for the hook output shape and for hook timeouts being in seconds.
+
+### Changed
+
+- Dev toolchain: TypeScript 7.0.2, vitest 5.1, esbuild 0.28.2, `@types/node` 26.6.
+- Runtime deps: `nodemailer` 10.6.5, `postal-mime` 4.2.1.
+- Dependabot now targets `dev` instead of `main`.
 
 ## [2.3.0] - 2026-12-11
 

@@ -3,8 +3,8 @@
 
 ## Project: himalaya-mcp
 ## Type: mcp-server / claude-code-plugin
-## Status: v2.3.0 prepared (release PR pending); v2.2.2 is the last released version
-## Focus: 2.3.0 candidates: HTML compose_email bodies (#82 closed, needs rewrite on the v2 message builder), TypeScript 7 (#146 closed), CI guard that runs a brew-style install
+## Status: v2.3.1 prepared (release PR pending); v2.3.0 is the last released version
+## Focus: HTML compose_email bodies (needs rewrite on the v2 message builder), agy host-awareness for plugin hooks (#178, parked on agy-config#9), CI guard that runs a brew-style install
 ## Phase: Maintenance
 ## Priority: 1
 ## Progress: 100
@@ -193,8 +193,9 @@
 
 ## Current State
 
-- Branch: `dev` (`origin/dev`); `main` at v2.2.2 (8054562) until the 2.3.0 release PR merges.
-- **2.3.0 (prepared 2026-12-11):** himalaya v3.0.0 support next to v1/v2 (#179, audit fix #180, docs #182); opt-in `--http` streamable HTTP transport with bearer token (#183). 849 tests / 52 files. Not yet tagged or released; installed plugin and brew still ship 2.2.2.
+- Branch: `dev` (`origin/dev`); `main` at v2.3.0 (6a62c2e) until the 2.3.1 release PR merges.
+- **2.3.1 (prepared 2026-12-11):** SessionStart hook emits `hookSpecificOutput` and hook timeouts are seconds (#190); TypeScript 7 + vitest 5 (#188); nodemailer 10.6.5 / postal-mime 4.2.1 and dependabot now targets `dev` (#187); MIT LICENSE (#189). 850 tests / 52 files. Not yet tagged or released.
+- **2.3.0 (released 2026-12-11):** himalaya v3.0.0 support next to v1/v2 (#179, audit fix #180, docs #182); opt-in `--http` streamable HTTP transport with bearer token (#183).
 - **Shipped in 2.2.0 (2026-11-04):** `doctor` Mail Path / Install Health / Desktop-entry diagnostics and Desktop namespaced-id detection (#156, #159) · himalaya v2 write paths + `compose_email save_draft` + verbatim v2 search + global test guard (#157, supersedes external #148 with credit) · `draft_reply` v2 fix, found by a live send test (#158) · `postal-mime` ^4.2.0 (GHSA-f2hq-32vh-53cc). Suite: 797 tests across 47 files.
 - Live-verified 2026-11-04: v2.1.3 `.mcpb` installs in Claude Desktop and answers tools/prompts/resources; `compose_email` and reply sends delivered (self-addressed) via the OAuth proxy. Open: Desktop extension's `himalaya_binary` setting is empty (`doctor --fix` sets it); SMTP send paths otherwise covered by mocks only.
 - Version: 2.2.2 (released 2026-11-05): numeric/strict message IDs (#115, #170), MCP SDK 1.32.2 + zod 4.6.7 (#169), doctor recognizes marketplace plugin installs (#171).
