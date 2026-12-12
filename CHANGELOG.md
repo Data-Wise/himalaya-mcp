@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Plugin hook timeouts were `5000` but Claude Code reads them as seconds (about 83 minutes); now `5`.
+- `session-start.sh` printed a top-level `{"additionalContext": ...}`, which Claude Code does not document. It now emits `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ...}}`, so the email-plugin context is injected (#178, Claude Code side).
+
+### Added
+
+- Tests for the hook output shape and for hook timeouts being in seconds.
+
 ## [2.3.0] - 2026-12-11
 
 ### Added
