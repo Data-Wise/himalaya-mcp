@@ -34,9 +34,9 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "node-html-markdown": "^2.0.0",
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^10.6.7",
     "postal-mime": "^4.2.1",
     "zod": "^4.6.5"
   },
