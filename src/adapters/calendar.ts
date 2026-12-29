@@ -23,6 +23,7 @@ export function parseICS(content: string): CalendarEvent | null {
   const lines = unfolded.split(/\r?\n/);
 
   let inEvent = false;
+  let nestedDepth = 0;
   const props: Record<string, string> = {};
 
   for (const line of lines) {
@@ -34,6 +35,18 @@ export function parseICS(content: string): CalendarEvent | null {
       break; // Only parse first event
     }
     if (!inEvent) continue;
+
+    // Skip components nested in the event, such as VALARM: they have a
+    // DESCRIPTION, SUMMARY and UID of their own
+    if (line.startsWith("BEGIN:")) {
+      nestedDepth++;
+      continue;
+    }
+    if (line.startsWith("END:")) {
+      nestedDepth--;
+      continue;
+    }
+    if (nestedDepth > 0) continue;
 
     // Parse property: NAME;params:value or NAME:value
     const colonIdx = line.indexOf(":");
@@ -58,7 +71,7 @@ export function parseICS(content: string): CalendarEvent | null {
   return {
     summary: unescapeICS(props.SUMMARY),
     dtstart: formatICSDate(props.DTSTART),
-    dtend: props.DTEND ? formatICSDate(props.DTEND) : props.DTSTART,
+    dtend: formatICSDate(props.DTEND || props.DTSTART),
     location: props.LOCATION ? unescapeICS(props.LOCATION) : undefined,
     organizer: props.ORGANIZER ? props.ORGANIZER.replace(/^mailto:/i, "") : undefined,
     description: props.DESCRIPTION ? unescapeICS(props.DESCRIPTION) : undefined,

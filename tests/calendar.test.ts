@@ -182,6 +182,45 @@ END:VCALENDAR`;
     expect(event!.description).toBe("First\nSecond");
   });
 
+  it("ignores properties of a reminder nested in the event", () => {
+    const ics = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:event-1
+SUMMARY:Team sync
+DESCRIPTION:Agenda: Q1 plan
+DTSTART:20260216T090000Z
+DTEND:20260216T100000Z
+BEGIN:VALARM
+ACTION:EMAIL
+TRIGGER:-PT10M
+UID:alarm-1
+SUMMARY:Alarm notification
+DESCRIPTION:This is an event reminder
+END:VALARM
+LOCATION:Room 1
+END:VEVENT
+END:VCALENDAR`;
+
+    const event = parseICS(ics);
+    expect(event!.summary).toBe("Team sync");
+    expect(event!.description).toBe("Agenda: Q1 plan");
+    expect(event!.uid).toBe("event-1");
+    expect(event!.location).toBe("Room 1");
+  });
+
+  it("formats the start as the end when DTEND is missing", () => {
+    const ics = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+SUMMARY:Holiday
+DTSTART;VALUE=DATE:20260216
+END:VEVENT
+END:VCALENDAR`;
+
+    const event = parseICS(ics);
+    expect(event!.dtstart).toBe("2026-02-16");
+    expect(event!.dtend).toBe("2026-02-16");
+  });
+
   it("keeps unknown backslash sequences literal", () => {
     const ics = `BEGIN:VCALENDAR
 BEGIN:VEVENT
