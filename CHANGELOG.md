@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `extract_calendar_event` no longer shows the text of a reminder (`VALARM`) in place of the event's own description, title or UID.
+- Invites without a `DTEND` now give the end as a formatted date instead of the raw ICS value.
+
 ## [2.3.1] - 2026-12-11
 
 ### Fixed
